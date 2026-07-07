@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>OSR Terminal</title>
+</head>
+<body style="margin:0;background:#1e1e1e;">
+  <div id="terminal"></div>
+  <script>
+    const { ipcRenderer } = require('electron');
+    const fs = require('fs');
+    const path = require('path');
+
+    // Load xterm CSS dynamically
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = path.join(__dirname, '..', 'node_modules', '@xterm', 'xterm', 'css', 'xterm.css');
+    document.head.appendChild(link);
+
+    let Terminal;
+    try {
+      Terminal = require('@xterm/xterm').Terminal;
+      console.log('loaded @xterm/xterm');
+    } catch (e) {
+      console.error('Failed to load @xterm/xterm:', e.message);
+      ipcRenderer.send('osr-error', 'Cannot load @xterm/xterm: ' + e.message);
+    }
+
+    if (Terminal) {
+      const term = new Terminal({
+        cols: 120,
+        rows: 30,
+        scrollback: 1000
+      });
+      term.open(document.getElementById('terminal'));
+      console.log('xterm opened');
+
+      const CHUNK_SIZE = 64 * 1024;
+
+      ipcRenderer.on('start-benchmark', async (event, payloadPath) => {
+        console.log('received start-benchmark, payload:', payloadPath);
+        try {
+          const data = fs.readFileSync(payloadPath, 'latin1');
+          console.log('payload loaded:', data.length, 'bytes');
+          const t0 = performance.now();
+
+          for (let off = 0; off < data.length; off += CHUNK_SIZE) {
+            const chunk = data.slice(off, off + CHUNK_SIZE);
+            await new Promise(resolve => term.write(chunk, resolve));
+          }
+
+          const parseMs = performance.now() - t0;
+          console.log('parse done:', parseMs.toFixed(1), 'ms');
+          ipcRenderer.send('osr-parse-done', parseMs);
+        } catch (err) {
+          console.error('benchmark error:', err);
+          ipcRenderer.send('osr-error', err.message);
+        }
+      });
+
+      // Signal ready
+      ipcRenderer.send('osr-ready');
+    }
+  </script>
+</body>
+</html>

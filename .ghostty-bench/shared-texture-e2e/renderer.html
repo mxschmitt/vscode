@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Terminal Canvas (sharedTexture consumer)</title>
+  <style>
+    * { margin: 0; padding: 0; }
+    body { background: #0d1117; display: flex; align-items: center; justify-content: center; height: 100vh; }
+    #terminal-canvas {
+      /* The canvas that receives native GPU-rendered terminal frames via VideoFrame */
+      width: 800px;
+      height: 600px;
+      background: #1e1e1e;
+      border: 1px solid #333;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="terminal-canvas" width="800" height="600"></canvas>
+</body>
+</html>
